@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a151d">
+  <meta name="description" content="全国の公示地価を3D地図で表示。過去分との比較も可能です。">
+  <title>公示地価3Dマップ</title>
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="css/style.css">
+  <script defer src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script defer src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
+  <script defer src="https://unpkg.com/deck.gl@9.1.14/dist.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/papaparse@5.5.3/papaparse.min.js"></script>
+  <script defer src="js/script.js"></script>
+</head>
+<body class="has-cover">
+  <main id="map-shell" inert>
+    <div id="map" aria-label="公示地価の3D地図"></div>
+    <header class="map-heading">
+      <h1>公示地価3Dマップ</h1>
+    </header>
+
+    <nav class="share-buttons" aria-label="地図を共有">
+      <a id="share-x" class="circle-button" href="#" target="_blank" rel="noopener noreferrer" aria-label="Xで共有" title="Xで共有">
+        <img src="img/icon-x.svg" alt="" width="23" height="23">
+      </a>
+      <a id="share-line" class="circle-button" href="#" target="_blank" rel="noopener noreferrer" aria-label="LINEで共有" title="LINEで共有">
+        <img src="img/icon-line.svg" alt="" width="25" height="25">
+      </a>
+      <a id="share-bluesky" class="circle-button" href="#" target="_blank" rel="noopener noreferrer" aria-label="Blueskyで共有" title="Blueskyで共有">
+        <img src="img/icon-bluesky.svg" alt="" width="25" height="25">
+      </a>
+      <button id="share-copy" class="circle-button" type="button" aria-label="リンクをコピー" title="リンクをコピー">
+        <img src="img/icon-copy.svg" alt="" width="32" height="32">
+      </button>
+    </nav>
+    <nav class="map-buttons" aria-label="地図の設定と説明">
+      <button id="settings-button" class="circle-button" type="button" aria-label="設定を開く" title="設定を開く" aria-controls="settings-panel">
+        <img src="img/icon-settings.svg" alt="" width="28" height="28">
+      </button>
+      <button id="intro-button" class="circle-button" type="button" aria-label="使い方を見る" title="使い方を見る" aria-controls="cover">
+        <img src="img/icon-info.svg" alt="" width="48" height="48">
+      </button>
+    </nav>
+    <div id="drawer-backdrop" hidden aria-hidden="true"></div>
+    <aside id="settings-panel" class="drawer drawer-left" role="dialog" aria-label="設定" aria-hidden="true" inert>
+      <div class="drawer-header">
+        <button id="close-settings" class="circle-button close-button" type="button" aria-label="設定を閉じる" title="設定を閉じる">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m6 6 12 12M18 6 6 18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="field">
+        <label for="year-select">地価の基準年</label>
+        <select id="year-select">
+          <option value="2026">最新（2026年）</option>
+          <option value="2025">昨年（2025年）と比較</option>
+          <option value="2016">10年前（2016年）と比較</option>
+          <option value="2007">19年前（2007年）と比較</option>
+        </select>
+        <p id="year-status" role="status" aria-live="polite" hidden></p>
+      </div>
+      <div class="field">
+        <label for="landtype">土地の利用用途</label>
+        <select id="landtype">
+          <option value="all">すべて</option>
+          <option value="000">住宅地</option>
+          <option value="005">商業地</option>
+          <option value="009">工業地</option>
+          <option value="003">宅地見込地</option>
+          <option value="013">林地</option>
+        </select>
+      </div>
+      <section class="field" aria-labelledby="legend-title">
+        <h3 id="legend-title">1m²あたりの価格</h3>
+        <ul id="color-legend"></ul>
+      </section>
+      <div class="field">
+        <div class="height-label">
+          <label for="height-scale">高さの倍率</label>
+          <output id="height-value" for="height-scale">×1.0</output>
+        </div>
+        <input id="height-scale" type="range" min="0.2" max="3" step="0.1" value="1">
+      </div>
+    </aside>
+
+    <aside id="detail-panel" class="drawer drawer-right" role="dialog" aria-label="エリア情報" aria-hidden="true" inert>
+      <div class="drawer-header">
+        <button id="close-detail" class="circle-button close-button" type="button" aria-label="エリア情報を閉じる" title="エリア情報を閉じる">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m6 6 12 12M18 6 6 18"/>
+          </svg>
+        </button>
+      </div>
+      <dl class="summary-list">
+        <div>
+          <dt id="cell-price-label">平均地価</dt>
+          <dd><span id="cell-price">—</span> <small>円 / ㎡</small></dd>
+        </div>
+        <div class="comparison-only" hidden>
+          <dt id="past-price-label">過去の平均地価</dt>
+          <dd><span id="past-price">—</span> <small>円 / ㎡</small></dd>
+        </div>
+        <div class="comparison-only" hidden>
+          <dt>騰落率</dt>
+          <dd><span id="cell-rate">—</span> <small>%</small></dd>
+        </div>
+        <div>
+          <dt id="cell-count-label">地点数</dt>
+          <dd><span id="cell-count">—</span> <small>地点</small></dd>
+        </div>
+        <div class="comparison-only" hidden>
+          <dt id="past-count-label">過去の地点数</dt>
+          <dd><span id="past-count">—</span> <small>地点</small></dd>
+        </div>
+        <div>
+          <dt>最高価格</dt>
+          <dd><span id="cell-high">—</span> <small>円 / ㎡</small></dd>
+        </div>
+        <div>
+          <dt>最低価格</dt>
+          <dd><span id="cell-low">—</span> <small>円 / ㎡</small></dd>
+        </div>
+      </dl>
+      <div class="point-table-wrap">
+        <table class="point-table" aria-label="最新の地点一覧">
+          <caption class="comparison-only" hidden>最新の地点</caption>
+          <thead>
+            <tr>
+              <th scope="col">最寄り施設</th>
+              <th scope="col">道路距離</th>
+              <th scope="col">用途</th>
+              <th scope="col">価格</th>
+            </tr>
+          </thead>
+          <tbody id="point-rows"></tbody>
+        </table>
+      </div>
+      <div class="point-table-wrap comparison-only" hidden>
+        <table class="point-table" aria-label="比較年の地点一覧">
+          <caption id="past-table-caption"></caption>
+          <thead>
+            <tr>
+              <th scope="col">最寄り施設</th>
+              <th scope="col">道路距離</th>
+              <th scope="col">用途</th>
+              <th scope="col">価格</th>
+            </tr>
+          </thead>
+          <tbody id="past-point-rows"></tbody>
+        </table>
+      </div>
+    </aside>
+  </main>
+  <section id="cover" role="dialog" aria-modal="true" aria-labelledby="cover-title">
+    <div class="cover-inner">
+      <h2 id="cover-title">公示地価3Dマップ</h2>
+      <p>地価公示の標準地約26,000地点を集計して、3D地図で可視化します。過去の地価との比較や、土地の利用用途での絞り込みも可能です。</p>
+      <p>2019年に<a href="https://toyokeizai.net/sp/visual/tko/landprices3/" target="_blank" rel="noopener noreferrer">東洋経済オンライン</a>にて発表したものを、最新データに更新して作り直したものです。</p>
+      <h3>地図の操作</h3>
+      <ul>
+        <li>ドラッグで移動、ホイールまたはピンチで拡大・縮小</li>
+        <li>右ドラッグまたは二本指操作で回転・傾斜</li>
+        <li>バーはクリック / タップでエリアと地点の情報を表示</li>
+        <li>設定から土地の利用用途の絞り込み、および昨年/10年前/19年前との比較が可能</li>
+      </ul>
+      <p id="load-status" role="status" aria-live="polite" hidden></p>
+      <button id="start-button" type="button" disabled>読み込み中…</button>
+      <button id="retry-button" type="button" hidden>再読み込み</button>
+      <div class="cover-source">
+        <p>出典：<a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-L01-2026.html" target="_blank" rel="noopener noreferrer">国土数値情報「地価公示データ」</a></p>
+        <p>背景地図：<a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a></p>
+        <p>制作：<a href="https://kaz-ogiwara.github.io/" target="_blank" rel="noopener noreferrer">荻原 和樹</a></p>
+      </div>
+      <noscript><p class="error-message">この地図の表示にはJavaScriptを有効にしてください。</p></noscript>
+    </div>
+  </section>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
