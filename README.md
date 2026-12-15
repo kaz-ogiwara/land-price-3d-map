@@ -4,6 +4,10 @@
 - 過去の地価との比較や、土地の利用用途での絞り込みも可能です。
 - 2019年に[東洋経済オンライン](https://toyokeizai.net/sp/visual/tko/landprices3/)にて発表したものを、最新データに更新して作り直したものです。
 
+[GitHub Pagesで地図を見る](https://kaz-ogiwara.github.io/land-price-3d-map/)
+
+![公示地価3Dマップ](img/preview.png)
+
 ### 地図の操作
 
 - ドラッグで移動、ホイールまたはピンチで拡大・縮小
