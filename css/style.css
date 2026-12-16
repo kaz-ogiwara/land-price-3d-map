@@ -340,12 +340,12 @@ select {
   margin: 0;
 }
 
-#height-value {
+#height-value, #radius-value {
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
-#height-scale {
+#height-scale, #radius-scale {
   display: block;
   width: 100%;
   height: 48px;

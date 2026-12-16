@@ -4,8 +4,26 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0a151d">
-  <meta name="description" content="全国の公示地価を3D地図で表示。過去分との比較も可能です。">
-  <title>公示地価3Dマップ</title>
+  <title>全国「公示地価」3Dマップ</title>
+  <meta name="description" content="全国約26,000地点の公示地価をインタラクティブな3D地図で可視化。過去の地価との比較や、住宅地・商業地などの用途別の絞り込みができます。">
+  <meta name="author" content="荻原和樹">
+  <link rel="canonical" href="https://kaz-ogiwara.github.io/land-price-3d-map/">
+
+  <!-- OGP -->
+  <meta property="og:title" content="全国「公示地価」3Dマップ">
+  <meta property="og:description" content="全国約26,000地点の公示地価をインタラクティブな3D地図で可視化。過去の地価との比較や、住宅地・商業地などの用途別の絞り込みができます。">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://kaz-ogiwara.github.io/land-price-3d-map/">
+  <meta property="og:site_name" content="全国「公示地価」3Dマップ">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:image" content="https://kaz-ogiwara.github.io/land-price-3d-map/img/preview.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="全国の公示地価を立体的なバーで表現した3D地図">
+
+  <!-- Xカード -->
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css">
   <link rel="stylesheet" href="css/style.css">
   <script defer src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
@@ -18,7 +36,7 @@
   <main id="map-shell" inert>
     <div id="map" aria-label="公示地価の3D地図"></div>
     <header class="map-heading">
-      <h1>公示地価3Dマップ</h1>
+      <h1>全国「公示地価」3Dマップ</h1>
     </header>
 
     <nav class="share-buttons" aria-label="地図を共有">
@@ -83,6 +101,13 @@
           <output id="height-value" for="height-scale">×1.0</output>
         </div>
         <input id="height-scale" type="range" min="0.2" max="3" step="0.1" value="1">
+      </div>
+      <div class="field">
+        <div class="height-label">
+          <label for="radius-scale">六角形の半径</label>
+          <output id="radius-value" for="radius-scale">2,000m</output>
+        </div>
+        <input id="radius-scale" type="range" min="100" max="10000" step="100" value="2000">
       </div>
     </aside>
 
@@ -156,7 +181,7 @@
   </main>
   <section id="cover" role="dialog" aria-modal="true" aria-labelledby="cover-title">
     <div class="cover-inner">
-      <h2 id="cover-title">公示地価3Dマップ</h2>
+      <h2 id="cover-title">全国「公示地価」3Dマップ</h2>
       <p>地価公示の標準地約26,000地点を集計して、3D地図で可視化します。過去の地価との比較や、土地の利用用途での絞り込みも可能です。</p>
       <p>2019年に<a href="https://toyokeizai.net/sp/visual/tko/landprices3/" target="_blank" rel="noopener noreferrer">東洋経済オンライン</a>にて発表したものを、最新データに更新して作り直したものです。</p>
       <h3>地図の操作</h3>
@@ -172,6 +197,7 @@
       <div class="cover-source">
         <p>出典：<a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-L01-2026.html" target="_blank" rel="noopener noreferrer">国土数値情報「地価公示データ」</a></p>
         <p>背景地図：<a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a></p>
+        <p>GitHub：<a href="https://github.com/kaz-ogiwara/land-price-3d-map" target="_blank" rel="noopener noreferrer">kaz-ogiwara/land-price-3d-map</a></p>
         <p>制作：<a href="https://kaz-ogiwara.github.io/" target="_blank" rel="noopener noreferrer">荻原 和樹</a></p>
       </div>
       <noscript><p class="error-message">この地図の表示にはJavaScriptを有効にしてください。</p></noscript>

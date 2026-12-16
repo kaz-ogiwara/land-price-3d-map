@@ -61,7 +61,7 @@
   const project = ([lon, lat]) => [EARTH_RADIUS * lon * RAD, EARTH_RADIUS * Math.log(Math.tan(Math.PI / 4 + lat * RAD / 2))];
   const unproject = ([x, y]) => [x / EARTH_RADIUS / RAD, (2 * Math.atan(Math.exp(y / EARTH_RADIUS)) - Math.PI / 2) / RAD];
   const origin = project(CONFIG.view.center);
-  const meshRadius = CONFIG.radius / Math.cos(CONFIG.view.center[1] * RAD);
+  let meshRadius = CONFIG.radius / Math.cos(CONFIG.view.center[1] * RAD);
 
   const meshIndex = position => {
     const [px, py] = project(position);
@@ -95,10 +95,11 @@
       if (landtype !== 'all' && point.landtype !== landtype) {
         return;
       }
-      if (!groups.has(point.mesh)) {
-        groups.set(point.mesh, []);
+      const key = meshIndex(point.position);
+      if (!groups.has(key)) {
+        groups.set(key, []);
       }
-      groups.get(point.mesh).push(point);
+      groups.get(key).push(point);
     });
     return groups;
   };
@@ -176,7 +177,6 @@
       const distance = row.distance.trim() === '' ? null : Number(row.distance);
       result.push({
         position,
-        mesh: meshIndex(position),
         price,
         landtype: row.landtype.trim().padStart(3, '0'),
         station: row.station.trim(),
@@ -398,10 +398,10 @@
   };
 
   const updateShareLinks = () => {
-    const url = location.href, text = '公示地価3Dマップ';
-    $('#share-x').attr('href', `https://x.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`);
-    $('#share-line').attr('href', `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`);
-    $('#share-bluesky').attr('href', `https://bsky.app/intent/compose?text=${encodeURIComponent(text + '\n' + url)}`);
+    const text = '全国「公示地価」3Dマップ\nhttps://kaz-ogiwara.github.io/land-price-3d-map/';
+    $('#share-x').attr('href', `https://x.com/intent/tweet?text=${encodeURIComponent(text)}`);
+    $('#share-line').attr('href', `https://line.me/R/share?text=${encodeURIComponent(text)}`);
+    $('#share-bluesky').attr('href', `https://bsky.app/intent/compose?text=${encodeURIComponent(text)}`);
   };
 
   const bindUI = () => {
@@ -421,6 +421,12 @@
     $('#height-scale').on('input', event => {
       $('#height-value').text(`×${Number(event.currentTarget.value).toFixed(1)}`);
       renderBars();
+    });
+    $('#radius-scale').on('input', event => {
+      const radius = Number(event.currentTarget.value);
+      $('#radius-value').text(`${format(radius)}m`);
+      meshRadius = radius / Math.cos(CONFIG.view.center[1] * RAD);
+      buildCells();
     });
     $(document).on('keydown', event => {
       const covered = $('body').hasClass('has-cover');
